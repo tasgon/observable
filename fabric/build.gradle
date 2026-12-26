@@ -29,7 +29,7 @@ loom {
 dependencies {
     implementation "net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}"
-    implementation "net.fabricmc:fabric-language-kotlin:${rootProject.fabric_language_kotlin_version}"
+    runtimeOnly "net.fabricmc:fabric-language-kotlin:${rootProject.fabric_language_kotlin_version}"
     implementation "dev.architectury:architectury-fabric:${rootProject.architectury_version}"
 
     common(project(path: ":common")) { transitive false }

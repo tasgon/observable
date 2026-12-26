@@ -19,7 +19,7 @@ configurations {
 dependencies {
     neoForge "net.neoforged:neoforge:${rootProject.neoforge_version}"
     implementation "dev.architectury:architectury-neoforge:${rootProject.architectury_version}"
-    implementation "thedarkcolour:kotlinforforge-neoforge:${rootProject.kotlin_for_forge_version}"
+    runtimeOnly "thedarkcolour:kotlinforforge-neoforge:${rootProject.kotlin_for_forge_version}"
 
     common(project(path: ":common")) { transitive false }
     shadowCommon(project(path: ":common", configuration: "transformProductionNeoForge")) {
