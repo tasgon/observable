@@ -109,16 +109,11 @@ data class ProfilingData(
     ) {
         companion object {
             fun create(traceMap: TraceMap): SerializedTraceMap {
-                Remapper.transform(traceMap)
-
                 return SerializedTraceMap(
                     traceMap.className,
                     traceMap.methodName,
-                    traceMap.children
-                        .map { (_, map) ->
-                            Remapper.transform(map)
-                            SerializedTraceMap.create(map)
-                        }
+                    traceMap.children.values
+                        .map { create(it) }
                         .sortedByDescending { it.count },
                     traceMap.count
                 )
