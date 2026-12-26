@@ -32,7 +32,10 @@ object ClientSettings {
 }
 
 class ClientSettingsGui : Screen(Component.translatable("screen.observable.client_settings")) {
-    private fun entry(y: Int, prop: KMutableProperty0<Int>) {
+    private fun entry(
+        y: Int,
+        prop: KMutableProperty0<Int>,
+    ) {
         val box =
             EditBox(
                 Minecraft.getInstance().font,
@@ -40,7 +43,7 @@ class ClientSettingsGui : Screen(Component.translatable("screen.observable.clien
                 y,
                 40,
                 20,
-                Component.literal("")
+                Component.literal(""),
             )
         box.value = prop.get().toString()
         box.setResponder { value -> value.toIntOrNull()?.let { prop.set(it) } }
@@ -65,14 +68,19 @@ class ClientSettingsGui : Screen(Component.translatable("screen.observable.clien
                 width / 2,
                 20,
                 Component.literal(""),
-                true
+                true,
             ) {
                 ClientSettings.normalized = it
-            }
+            },
         )
     }
 
-    override fun extractRenderState(graphics: GuiGraphicsExtractor, i: Int, j: Int, f: Float) {
+    override fun extractRenderState(
+        graphics: GuiGraphicsExtractor,
+        i: Int,
+        j: Int,
+        f: Float,
+    ) {
         super.extractRenderState(graphics, i, j, f)
 
         for ((field, entry) in fields.zip(this.children())) {
@@ -81,7 +89,7 @@ class ClientSettingsGui : Screen(Component.translatable("screen.observable.clien
                 field,
                 width / 4,
                 (entry as AbstractWidget).y,
-                -1
+                -1,
             )
         }
     }

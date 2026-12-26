@@ -12,6 +12,8 @@ class IdentifierSerializer : KSerializer<Identifier> {
 
     override fun deserialize(decoder: Decoder) = Identifier.parse(delegate.deserialize(decoder))
 
-    override fun serialize(encoder: Encoder, value: Identifier) =
-        delegate.serialize(encoder, value.toString())
+    override fun serialize(
+        encoder: Encoder,
+        value: Identifier,
+    ) = delegate.serialize(encoder, value.toString())
 }

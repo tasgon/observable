@@ -25,7 +25,13 @@ object Observable {
     fun hasPermission(player: Player): Boolean {
         if (ServerSettings.allPlayersAllowed) return true
         if (ServerSettings.allowedPlayers.contains(player.gameProfile.id.toString())) return true
-        if (GameInstance.getServer()?.playerList?.isOp(net.minecraft.server.players.NameAndId(player.gameProfile)) != false) return true
+        if (GameInstance.getServer()?.playerList?.isOp(
+                net.minecraft.server.players
+                    .NameAndId(player.gameProfile),
+            ) != false
+        ) {
+            return true
+        }
         return GameInstance.getServer()?.isSingleplayer ?: false
     }
 
@@ -51,7 +57,7 @@ object Observable {
                         S2CPacket.Availability.Available
                     } else {
                         S2CPacket.Availability.NoPermissions
-                    }
+                    },
                 )
             }
         }
