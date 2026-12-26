@@ -112,7 +112,7 @@ unifiedPublishing {
             curseforge {
                 token = curseApiKey
                 id = rootProject.curseforge_id
-                gameVersions.addAll "Java 25"
+                gameVersions.addAll "Java 25", "Client", "Server"
             }
         }
 
