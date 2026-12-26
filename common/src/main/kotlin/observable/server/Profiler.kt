@@ -22,7 +22,6 @@ import java.util.*
 import java.util.zip.GZIPOutputStream
 import kotlin.concurrent.schedule
 import kotlin.concurrent.thread
-import kotlin.random.Random
 
 inline val StackTraceElement.classMethod
     get() = "${this.className} + ${this.methodName}"
@@ -38,7 +37,7 @@ class Profiler {
     var timingsMap = HashMap<Entity, TimingData>()
     lateinit var serverTraceMap: TraceMap
     lateinit var serverThread: Thread
-    private val samplers = mutableListOf<Thread>()
+    private var sampler: Thread? = null
 
     // TODO: consider splitting out block entity timings
     //    var blockEntityTimingsMap = HashMap<BlockEntity, TimingData>()
@@ -101,25 +100,15 @@ class Profiler {
             )
         }
 
-    private fun startSampler(task: Runnable) {
-        samplers +=
-            thread {
-                try {
-                    task.run()
-                } catch (_: InterruptedException) {
-                    // Stop without waiting for the next sampling interval.
-                }
-            }
-    }
-
     fun stopSampling() {
         notProcessing = true
-        samplers.forEach { it.interrupt() }
-        samplers.forEach { it.join() }
-        samplers.clear()
+        sampler?.interrupt()
+        sampler?.join()
+        sampler = null
     }
 
     fun startRunning(sample: Boolean = false) {
+        if (sampler != null) stopSampling()
         timingsMap.clear()
         blockTimingsMap.clear()
         serverTraceMap = TraceMap()
@@ -129,15 +118,7 @@ class Profiler {
             startingTicks = GameInstance.getServer()!!.tickCount
         }
         if (sample) {
-            startSampler(TaggedSampler(serverThread))
-            startSampler {
-                while (!Props.notProcessing) {
-                    val interval = ServerSettings.traceInterval.toLong()
-                    val deviation = ServerSettings.deviation.toLong()
-                    serverTraceMap.add(serverThread.stackTrace.reversed().iterator())
-                    Thread.sleep(interval + Random.nextLong(-deviation, deviation))
-                }
-            }
+            sampler = Thread(TaggedSampler(serverThread, serverTraceMap)).also { it.start() }
         }
     }
 
