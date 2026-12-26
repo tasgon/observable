@@ -38,7 +38,6 @@ class TraceMap(
         var target = this
         while (traces.hasNext()) {
             val el = traces.next()
-            methodName = el.methodName
             val key = MapKey(el.className, el.methodName)
             val traceMap = target.children.getOrPut(key) { TraceMap(el.className, el.methodName) }
             traceMap.count += 1
