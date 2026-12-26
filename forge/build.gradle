@@ -1,6 +1,6 @@
 plugins {
     id "com.gradleup.shadow" version "9.6.0"
-    id "org.jetbrains.kotlin.jvm"
+    id 'org.jetbrains.kotlin.jvm'
     id "me.shedaniel.unified-publishing"
 }
 
@@ -19,7 +19,7 @@ configurations {
 dependencies {
     neoForge "net.neoforged:neoforge:${rootProject.neoforge_version}"
     implementation "dev.architectury:architectury-neoforge:${rootProject.architectury_version}"
-    implementation "thedarkcolour:kotlinforforge-neoforge:${rootProject.kotlin_for_forge_version}"
+    runtimeOnly "thedarkcolour:kotlinforforge-neoforge:${rootProject.kotlin_for_forge_version}"
 
     common(project(path: ":common")) { transitive false }
     shadowCommon(project(path: ":common", configuration: "transformProductionNeoForge")) {
@@ -53,7 +53,7 @@ shadowJar {
     configurations = [project.configurations.shadowCommon]
     archiveClassifier = null
 
-    relocate "kotlinx.serialization.protobuf", "observable.shadow.kotlinx.serialization.protobuf"
+    relocate 'kotlinx.serialization.protobuf', 'observable.shadow.kotlinx.serialization.protobuf'
 }
 
 assemble.dependsOn shadowJar
@@ -84,7 +84,6 @@ unifiedPublishing {
         gameVersions = ["$project.minecraft_version"]
         gameLoaders = ["neoforge"]
         mainPublication shadowJar
-
         relations {
             depends {
                 curseforge = "architectury-api"

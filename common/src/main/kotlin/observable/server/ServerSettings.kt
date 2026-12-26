@@ -10,6 +10,8 @@ import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
 val configFile = Platform.getConfigFolder().resolve("observable.json")
+
+@Suppress("ktlint:standard:property-naming")
 var ServerSettings = loadSettings()
 
 @Serializable

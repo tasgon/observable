@@ -42,6 +42,8 @@ class Profiler {
     // TODO: consider splitting out block entity timings
     //    var blockEntityTimingsMap = HashMap<BlockEntity, TimingData>()
     var blockTimingsMap = HashMap<ResourceKey<Level>, HashMap<BlockPos, TimingData>>()
+    private val processingLock = Any()
+
     var notProcessing
         get() = Props.notProcessing
         set(v) {
@@ -96,7 +98,7 @@ class Profiler {
         blockTimingsMap.clear()
         serverTraceMap = TraceMap()
         startTime = System.currentTimeMillis()
-        synchronized(Props.notProcessing) {
+        synchronized(processingLock) {
             notProcessing = false
             startingTicks = GameInstance.getServer()!!.tickCount
         }
@@ -165,7 +167,7 @@ class Profiler {
     fun stopRunning() {
         val diagnostics = getDiagnostics()
         val ticks: Int
-        synchronized(Props.notProcessing) {
+        synchronized(processingLock) {
             notProcessing = true
             ticks = GameInstance.getServer()!!.tickCount - startingTicks
         }

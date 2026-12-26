@@ -6,9 +6,7 @@ import observable.client.Overlay
 
 object ForgeClientHooks {
     @SubscribeEvent
-    fun onRender(ev: RenderLevelStageEvent) {
-        if (ev.stage == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
-            Overlay.render(ev.poseStack, ev.partialTick.getGameTimeDeltaPartialTick(true), ev.projectionMatrix)
-        }
+    fun onRender(ev: RenderLevelStageEvent.AfterTranslucentParticles) {
+        Overlay.render(ev.poseStack)
     }
 }

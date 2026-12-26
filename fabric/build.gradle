@@ -1,6 +1,6 @@
 plugins {
     id "com.gradleup.shadow" version "9.6.0"
-    id "org.jetbrains.kotlin.jvm"
+    id 'org.jetbrains.kotlin.jvm'
     id "me.shedaniel.unified-publishing"
 }
 
@@ -29,7 +29,7 @@ loom {
 dependencies {
     implementation "net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}"
-    implementation "net.fabricmc:fabric-language-kotlin:${rootProject.fabric_language_kotlin_version}"
+    runtimeOnly "net.fabricmc:fabric-language-kotlin:${rootProject.fabric_language_kotlin_version}"
     implementation "dev.architectury:architectury-fabric:${rootProject.architectury_version}"
 
     common(project(path: ":common")) { transitive false }
@@ -61,7 +61,7 @@ shadowJar {
     configurations = [project.configurations.shadowCommon]
     archiveClassifier = null
 
-    relocate "kotlinx.serialization.protobuf", "observable.shadow.kotlinx.serialization.protobuf"
+    relocate 'kotlinx.serialization.protobuf', 'observable.shadow.kotlinx.serialization.protobuf'
 }
 
 assemble.dependsOn shadowJar
@@ -92,7 +92,6 @@ unifiedPublishing {
         gameVersions = ["$project.minecraft_version"]
         gameLoaders = ["fabric"]
         mainPublication shadowJar
-
         relations {
             depends {
                 curseforge = "fabric-api"
