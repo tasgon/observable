@@ -43,13 +43,6 @@ jar {
 }
 
 shadowJar {
-<<<<<<< HEAD
-    // Let Shadow merge all Kotlin module metadata instead of discarding duplicates.
-    filesMatching("META-INF/*.kotlin_module") {
-        duplicatesStrategy = DuplicatesStrategy.INCLUDE
-    }
-=======
->>>>>>> origin/26.1
     dependsOn jar
     mainSpec.sourcePaths.clear()
     from(zipTree(jar.archiveFile))
