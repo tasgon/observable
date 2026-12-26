@@ -7,7 +7,6 @@ import kotlinx.serialization.json.JsonObject
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.resources.ResourceKey
-import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.level.Level
@@ -19,9 +18,9 @@ import observable.Props
 import observable.net.S2CPacket
 import java.net.HttpURLConnection
 import java.net.URL
-import java.util.concurrent.CompletableFuture
-import java.util.concurrent.TimeUnit
+import java.util.*
 import java.util.zip.GZIPOutputStream
+import kotlin.concurrent.schedule
 import kotlin.concurrent.thread
 import kotlin.random.Random
 
@@ -40,11 +39,11 @@ class Profiler {
     lateinit var serverTraceMap: TraceMap
     lateinit var serverThread: Thread
     private val samplers = mutableListOf<Thread>()
-    private var activeServer: MinecraftServer? = null
 
     // TODO: consider splitting out block entity timings
     //    var blockEntityTimingsMap = HashMap<BlockEntity, TimingData>()
     var blockTimingsMap = HashMap<ResourceKey<Level>, HashMap<BlockPos, TimingData>>()
+    private val processingLock = Any()
 
     var notProcessing
         get() = Props.notProcessing
@@ -104,46 +103,31 @@ class Profiler {
 
     private fun startSampler(task: Runnable) {
         samplers +=
-            thread(isDaemon = true, name = "Observable sampler") {
+            thread {
                 try {
                     task.run()
                 } catch (_: InterruptedException) {
-                    // End a sleeping sampler promptly when collection stops.
+                    // Stop without waiting for the next sampling interval.
                 }
             }
     }
 
-    private fun stopSampling() {
+    fun stopSampling() {
         notProcessing = true
-        Props.currentTarget.set(null)
         samplers.forEach { it.interrupt() }
         samplers.forEach { it.join() }
         samplers.clear()
     }
 
-    fun onServerStopping(server: MinecraftServer) {
-        if (activeServer !== server) return
-        stopSampling()
-        activeServer = null
-        player = null
-    }
-
-    fun runWithDuration(
-        player: ServerPlayer?,
-        duration: Int,
-        sample: Boolean,
-    ): Boolean {
-        val server = GameInstance.getServer() ?: return false
-        // Keep this run's recipient and completion events isolated until delivery.
-        if (activeServer != null || duration <= 0) return false
-        activeServer = server
-        this.player = player
+    fun startRunning(sample: Boolean = false) {
         timingsMap.clear()
         blockTimingsMap.clear()
         serverTraceMap = TraceMap()
         startTime = System.currentTimeMillis()
-        startingTicks = server.tickCount
-        notProcessing = false
+        synchronized(processingLock) {
+            notProcessing = false
+            startingTicks = GameInstance.getServer()!!.tickCount
+        }
         if (sample) {
             startSampler(TaggedSampler(serverThread))
             startSampler {
@@ -155,26 +139,33 @@ class Profiler {
                 }
             }
         }
+    }
 
+    fun runWithDuration(
+        player: ServerPlayer?,
+        duration: Int,
+        sample: Boolean,
+    ) {
+        val server = GameInstance.getServer() ?: return
+        this.player = player
+        startRunning(sample)
         val durMs = duration.toLong() * 1000L
         Observable.CHANNEL.sendToPlayers(
             server.playerList.players,
             S2CPacket.ProfilingStarted(startTime + durMs),
         )
-        CompletableFuture
-            .delayedExecutor(durMs, TimeUnit.MILLISECONDS, server)
-            .execute {
-                if (activeServer === server) stopRunning(server)
+        Timer("Profiler", false).schedule(durMs) {
+            server.execute {
+                if (GameInstance.getServer() === server) stopRunning()
             }
-        return true
+        }
     }
 
-    private fun uploadProfile(
+    fun uploadProfile(
         data: ProfilingData,
         diagnostics: JsonObject,
-        uploadURL: String,
     ): String? {
-        if (uploadURL.isEmpty()) {
+        if (ServerSettings.uploadURL.isEmpty()) {
             Observable.LOGGER.info("uploadURL not set, skipping upload")
             return null
         }
@@ -183,9 +174,7 @@ class Profiler {
         val serialized = Json.encodeToString(DataWithDiagnostics(data, diagnostics))
 
         return try {
-            val conn = URL(uploadURL).openConnection() as HttpURLConnection
-            conn.connectTimeout = 10_000
-            conn.readTimeout = 30_000
+            val conn = URL(ServerSettings.uploadURL).openConnection() as HttpURLConnection
             conn.requestMethod = "POST"
             conn.doOutput = true
 
@@ -204,41 +193,37 @@ class Profiler {
         }
     }
 
-    private fun stopRunning(server: MinecraftServer) {
-        stopSampling()
-        val ticks = server.tickCount - startingTicks
-        val recipient = player
-        try {
-            Observable.CHANNEL.sendToPlayers(listOfNotNull(recipient), S2CPacket.ProfilingCompleted)
-            // Resolve live entities on the server thread before handing off the snapshot.
-            val data = ProfilingData.create(timingsMap, blockTimingsMap, ticks, serverTraceMap)
-            val diagnostics = getDiagnostics()
-            val uploadURL = ServerSettings.uploadURL
-            CompletableFuture
-                .supplyAsync { uploadProfile(data, diagnostics, uploadURL) }
-                .whenComplete { link, error ->
-                    server.execute {
-                        if (activeServer !== server) return@execute
-                        try {
-                            if (error != null) Observable.LOGGER.error("Profile upload failed", error)
-                            if (recipient != null && recipient in server.playerList.players) {
-                                Observable.CHANNEL.sendToPlayersSplit(listOf(recipient), S2CPacket.ProfilingResult(data, link))
-                            }
-                        } finally {
-                            finish(server)
-                        }
-                    }
-                }
-        } catch (e: Exception) {
-            Observable.LOGGER.error("Failed to snapshot profile", e)
-            finish(server)
+    fun stopRunning() {
+        val server = GameInstance.getServer() ?: return
+        val diagnostics = getDiagnostics()
+        val ticks: Int
+        synchronized(processingLock) {
+            stopSampling()
+            ticks = server.tickCount - startingTicks
+        }
+        val players = player?.let { listOf(it) } ?: listOf()
+        Observable.CHANNEL.sendToPlayers(players, S2CPacket.ProfilingCompleted)
+        val data = ProfilingData.create(timingsMap, blockTimingsMap, ticks, serverTraceMap)
+        Observable.LOGGER.info("Profiler ran for $ticks ticks, sending data")
+        Observable.LOGGER.info("Sending to ${players.map { it.gameProfile.name }}")
+        thread {
+            val link = uploadProfile(data, diagnostics)
+            server.execute { sendResults(players, data, link) }
         }
     }
 
-    private fun finish(server: MinecraftServer) {
-        activeServer = null
-        player = null
-        val players = server.playerList.players.filter { Observable.hasPermission(it) }
-        Observable.CHANNEL.sendToPlayers(players, S2CPacket.ProfilerInactive)
+    private fun sendResults(
+        players: List<ServerPlayer>,
+        data: ProfilingData,
+        link: String?,
+    ) {
+        Observable.CHANNEL.sendToPlayersSplit(players, S2CPacket.ProfilingResult(data, link))
+        Observable.LOGGER.info("Data transfer complete!")
+        GameInstance
+            .getServer()
+            ?.playerList
+            ?.players
+            ?.filter { Observable.hasPermission(it) }
+            ?.let { Observable.CHANNEL.sendToPlayers(it, S2CPacket.ProfilerInactive) }
     }
 }

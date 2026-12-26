@@ -33,12 +33,9 @@ val OBSERVABLE_COMMAND
                 Commands
                     .literal("run")
                     .then(
-                        Commands.argument("duration", IntegerArgumentType.integer(1)).executes { ctx ->
+                        Commands.argument("duration", IntegerArgumentType.integer()).executes { ctx ->
                             val duration = IntegerArgumentType.getInteger(ctx, "duration")
-                            if (!Observable.PROFILER.runWithDuration(ctx.source.player, duration, false)) {
-                                ctx.source.sendFailure(Component.literal("A profile is already running or uploading."))
-                                return@executes 0
-                            }
+                            Observable.PROFILER.runWithDuration(ctx.source.player, duration, false)
                             ctx.source.sendSuccess(
                                 { Component.translatable("text.observable.profile_started", duration) },
                                 false,
