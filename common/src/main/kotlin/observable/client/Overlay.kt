@@ -84,7 +84,7 @@ object Overlay {
     }
 
     fun load(lvl: ClientLevel? = null) {
-        val data = Observable.RESULTS ?: return
+        val data = ObservableClient.results ?: return
         val level = lvl ?: Minecraft.getInstance().level ?: return
         val levelLocation = level.dimension().identifier()
         val ticks = data.ticks
@@ -120,7 +120,7 @@ object Overlay {
 
     @Synchronized
     fun render(poseStack: PoseStack) {
-        if (!enabled || Observable.RESULTS == null) return
+        if (!enabled || ObservableClient.results == null) return
 
         val minecraft = Minecraft.getInstance()
         val camera = minecraft.gameRenderer.mainCamera
