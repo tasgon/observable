@@ -2,24 +2,18 @@
 
 # observable -- see what's lagging your server
 
-This is a spiritual successor to [LagGoggles](https://www.curseforge.com/minecraft/mc-mods/laggoggles) for Minecraft 1.16 - 1.21 (and hopefully later versions). Licensed under MPLv2.
+This is a spiritual successor to [LagGoggles](https://www.curseforge.com/minecraft/mc-mods/laggoggles) for Minecraft 1.16 - 26.1 (and hopefully later versions). Licensed under MPLv2.
 
 See [CurseForge](https://www.curseforge.com/minecraft/mc-mods/observable) for download links.
 
-# Development notes
+## Contribution policy (or: how I'm willing to incorporate AI usage)
 
-The current targets are Minecraft 26.1.2 on Fabric and NeoForge (the latter is
-still named `forge` in the project). Install JDK 25 and set `JAVA_HOME` to it, then
-run:
+I did start using LLMs for 26.1 onwards, frankly because I think they have better a better capability than I will ever have for how to handle the constant changes in the ecosystem, but there's a couple of rules I follow that I also mandate other people follow when wanting to contribute to the project:
 
-```sh
-./gradlew :fabric:build :forge:build
-```
+1. Read all the code your agent writes. I do this for my projects, and even though they are quite good at getting things right most of the time, I've still seen several occasions where they cut corners or screw things up subtly. For example, at one point it removed all the vertex buffer building code from the overlay renderer and instead just rendered each block one at a time, which would be unnoticeable in local testing but would destroy performance on larger servers with many entities. (And yes, the correct solution for problems like this is comprehensive automated tests, but let's be real, this is a Minecraft mod, not a funded startup.)
+2. Everything that's not code, including PR messages/comments/README, must still be written by hand. Honestly, this is mainly just a matter of taste and respect for me, 'cause these things are meant for other humans to read, and if you can't even be arsed to write it yourself, then I find it hard to give a shit about whatever you're contributing. Also, I find this to be a good way to temper the vibes a little bit.
 
-The distributable jars are written to `fabric/build/libs/observable-5.4.3.jar` and
-`forge/build/libs/observable-5.4.3.jar`.
-
-## Historical development notes
+## Development notes
 
 Forge 1.18:
 

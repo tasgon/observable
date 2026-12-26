@@ -35,15 +35,6 @@ import org.lwjgl.glfw.GLFW
 object Observable {
     const val MOD_ID = "observable"
 
-    val PROFILE_KEYBIND by lazy {
-        KeyMapping(
-            "key.observable.profile",
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_UNKNOWN,
-            KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "keybinds")),
-        )
-    }
-
     private val CLIENT_CHAT get() = Minecraft.getInstance().gui.chat
 
     val CHANNEL = BetterChannel(Identifier.fromNamespaceAndPath("observable", "channel"))
@@ -52,7 +43,12 @@ object Observable {
 
     @Suppress("ktlint:standard:property-naming")
     var RESULTS: ProfilingData? = null
-    val PROFILE_SCREEN by lazy { ProfileScreen() }
+
+    private object ClientState {
+        val profileScreen by lazy { ProfileScreen() }
+    }
+
+    private val PROFILE_SCREEN get() = ClientState.profileScreen
 
     fun hasPermission(player: Player): Boolean {
         if (ServerSettings.allPlayersAllowed) return true
@@ -158,10 +154,17 @@ object Observable {
 
     @JvmStatic
     fun clientInit() {
-        KeyMappingRegistry.register(PROFILE_KEYBIND)
+        val profileKeybind =
+            KeyMapping(
+                "key.observable.profile",
+                InputConstants.Type.KEYSYM,
+                GLFW.GLFW_KEY_UNKNOWN,
+                KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "keybinds")),
+            )
+        KeyMappingRegistry.register(profileKeybind)
 
         ClientTickEvent.CLIENT_POST.register {
-            if (PROFILE_KEYBIND.consumeClick()) {
+            if (profileKeybind.consumeClick()) {
                 it.setScreen(PROFILE_SCREEN)
             }
         }

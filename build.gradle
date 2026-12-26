@@ -72,6 +72,21 @@ subprojects {
     }
 }
 
+// Group the platform and shared outputs as one mod in development.
+// NeoForge's default group is named "main".
+configure([project(":fabric"), project(":forge")]) {
+    plugins.withId("org.jetbrains.kotlin.jvm") {
+        loom {
+            mods {
+                main {
+                    sourceSet project.sourceSets.main
+                    sourceSet project(":common").sourceSets.main
+                }
+            }
+        }
+    }
+}
+
 allprojects {
     apply plugin: "java"
     apply plugin: "architectury-plugin"
