@@ -24,12 +24,7 @@ import java.util.OptionalInt
 import kotlin.math.roundToInt
 
 object Overlay {
-    data class Color(
-        val r: Int,
-        val g: Int,
-        val b: Int,
-        val a: Int,
-    ) {
+    data class Color(val r: Int, val g: Int, val b: Int, val a: Int) {
         companion object {
             fun fromNanos(rateNanos: Double): Color {
                 val micros = rateNanos / 1000.0
@@ -38,12 +33,12 @@ object Overlay {
         }
 
         constructor(
-            rateMicros: Double,
+            rateMicros: Double
         ) : this(
             (rateMicros / 100.0 * 255).roundToInt().coerceIn(0, 255),
             ((100.0 - rateMicros) / 100.0 * 255).roundToInt().coerceIn(0, 255),
             0,
-            (rateMicros / 100.0 * 255).roundToInt().coerceIn(20, 100),
+            (rateMicros / 100.0 * 255).roundToInt().coerceIn(20, 100)
         )
 
         val hex: Int =
@@ -51,24 +46,17 @@ object Overlay {
                 val red = if (r > g) 0xFFu else (255 * r / g).toUInt()
                 val green = if (g > r) 0xFFu else (255 * g / r).toUInt()
                 (red shl 16) or (green shl 8) or (0xFFu shl 24)
-            }.toInt()
+            }
+                .toInt()
     }
 
-    sealed class Entry(
-        val color: Color,
-    ) {
-        data class EntityEntry(
-            val entityId: Int,
-            val rate: Double,
-        ) : Entry(Color.fromNanos(rate)) {
+    sealed class Entry(val color: Color) {
+        data class EntityEntry(val entityId: Int, val rate: Double) : Entry(Color.fromNanos(rate)) {
             val entity
                 get() = Minecraft.getInstance().level?.getEntity(entityId)
         }
 
-        data class BlockEntry(
-            val pos: BlockPos,
-            val rate: Double,
-        ) : Entry(Color.fromNanos(rate))
+        data class BlockEntry(val pos: BlockPos, val rate: Double) : Entry(Color.fromNanos(rate))
     }
 
     var enabled = true
@@ -106,9 +94,10 @@ object Overlay {
                 ?.map {
                     Entry.EntityEntry(
                         it.entityId!!,
-                        it.rate * (if (norm) it.ticks.toDouble() / ticks else 1.0),
+                        it.rate * (if (norm) it.ticks.toDouble() / ticks else 1.0)
                     )
-                }.orEmpty()
+                }
+                .orEmpty()
                 .filter { it.rate >= ClientSettings.minRate }
                 .sortedByDescending { it.rate }
 
@@ -117,9 +106,10 @@ object Overlay {
                 ?.map {
                     Entry.BlockEntry(
                         it.position,
-                        it.rate * (if (norm) it.ticks.toDouble() / ticks else 1.0),
+                        it.rate * (if (norm) it.ticks.toDouble() / ticks else 1.0)
                     )
-                }?.filter { it.rate >= ClientSettings.minRate }
+                }
+                ?.filter { it.rate >= ClientSettings.minRate }
                 .orEmpty()
         blockMap = blocks.groupBy { ChunkPos.containing(it.pos) }
 
@@ -185,7 +175,7 @@ object Overlay {
                     RenderSystem.getDevice().createBuffer(
                         { "Observable heatmap" },
                         GpuBuffer.USAGE_VERTEX,
-                        mesh.vertexBuffer(),
+                        mesh.vertexBuffer()
                     )
             }
         }
@@ -206,7 +196,7 @@ object Overlay {
             .createRenderPass(
                 { "Observable heatmap" },
                 target.colorTextureView!!,
-                OptionalInt.empty(),
+                OptionalInt.empty()
             ).use { pass ->
                 pass.setPipeline(heatPipeline)
                 RenderSystem.bindDefaultUniforms(pass)
@@ -222,7 +212,7 @@ object Overlay {
         poseStack: PoseStack,
         partialTicks: Float,
         camera: Camera,
-        bufSrc: MultiBufferSource,
+        bufSrc: MultiBufferSource
     ) {
         val rate = entry.rate
         val entity = entry.entity ?: return
@@ -250,7 +240,7 @@ object Overlay {
                 bufSrc,
                 DisplayMode.SEE_THROUGH,
                 0,
-                0xF000F0,
+                0xF000F0
             )
         }
 
@@ -261,7 +251,7 @@ object Overlay {
         entry: Entry.BlockEntry,
         poseStack: PoseStack,
         camera: Camera,
-        buf: VertexConsumer,
+        buf: VertexConsumer
     ) {
         poseStack.pushPose()
 
@@ -306,7 +296,7 @@ object Overlay {
         entry: Entry.BlockEntry,
         poseStack: PoseStack,
         camera: Camera,
-        bufSrc: MultiBufferSource,
+        bufSrc: MultiBufferSource
     ) {
         poseStack.pushPose()
 
@@ -328,7 +318,7 @@ object Overlay {
                 bufSrc,
                 DisplayMode.SEE_THROUGH,
                 0,
-                0xF000F0,
+                0xF000F0
             )
         }
 

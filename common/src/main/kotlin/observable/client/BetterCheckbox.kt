@@ -12,14 +12,4 @@ fun betterCheckbox(
     component: Component,
     default: Boolean,
     callback: ((Boolean) -> Unit),
-) = Checkbox
-    .builder(component, Minecraft.getInstance().font)
-    .pos(x, y)
-    .maxWidth(width)
-    .selected(default)
-    .onValueChange {
-        _,
-        bl,
-        ->
-        callback(bl)
-    }.build()
+) = Checkbox.builder(component, Minecraft.getInstance().font).pos(x, y).maxWidth(width).selected(default).onValueChange { _, bl -> callback(bl) }.build()

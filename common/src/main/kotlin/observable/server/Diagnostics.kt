@@ -4,7 +4,6 @@ import dev.architectury.platform.Platform
 import kotlinx.serialization.json.*
 import net.minecraft.SystemReport
 import observable.Observable
-
 fun Profiler.getDiagnostics(): JsonObject {
     val duration = System.currentTimeMillis() - startTime
 
@@ -28,9 +27,9 @@ fun Profiler.getDiagnostics(): JsonObject {
                     "Mods",
                     Platform.getMods().joinToString("\n") { mod ->
                         "'${mod.name}' (version: ${mod.version})"
-                    },
+                    }
                 )
-            },
+            }
         )
     }
 }

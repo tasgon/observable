@@ -53,13 +53,7 @@ object Observable {
     fun hasPermission(player: Player): Boolean {
         if (ServerSettings.allPlayersAllowed) return true
         if (ServerSettings.allowedPlayers.contains(player.gameProfile.id.toString())) return true
-        if (GameInstance.getServer()?.playerList?.isOp(
-                net.minecraft.server.players
-                    .NameAndId(player.gameProfile),
-            ) != false
-        ) {
-            return true
-        }
+        if (GameInstance.getServer()?.playerList?.isOp(net.minecraft.server.players.NameAndId(player.gameProfile)) != false) return true
         return GameInstance.getServer()?.isSingleplayer ?: false
     }
 
@@ -85,7 +79,7 @@ object Observable {
                         S2CPacket.Availability.Available
                     } else {
                         S2CPacket.Availability.NoPermissions
-                    },
+                    }
                 )
             }
         }
@@ -113,16 +107,15 @@ object Observable {
             Overlay.loadSync()
 
             if (t.link != null) {
-                val linkText =
-                    Component.literal(t.link).withStyle(ChatFormatting.UNDERLINE).withStyle {
-                        it.withClickEvent(ClickEvent.OpenUrl(java.net.URI(t.link)))
-                    }
+                val linkText = Component.literal(t.link).withStyle(ChatFormatting.UNDERLINE).withStyle {
+                    it.withClickEvent(ClickEvent.OpenUrl(java.net.URI(t.link)))
+                }
                 val msg = Component.translatable("text.observable.profile_uploaded", linkText)
                 CLIENT_CHAT.addClientSystemMessage(msg)
             } else {
                 CLIENT_CHAT.addClientSystemMessage(Component.translatable("text.observable.upload_failed"))
                 CLIENT_CHAT.addClientSystemMessage(
-                    Component.translatable("text.observable.profile_saved", ProfileExporter.export(t.data)),
+                    Component.translatable("text.observable.profile_saved", ProfileExporter.export(t.data))
                 )
                 CLIENT_CHAT.addClientSystemMessage(Component.translatable("text.observable.after_save", MOD_URL_COMPONENT))
             }
@@ -154,13 +147,12 @@ object Observable {
 
     @JvmStatic
     fun clientInit() {
-        val profileKeybind =
-            KeyMapping(
-                "key.observable.profile",
-                InputConstants.Type.KEYSYM,
-                GLFW.GLFW_KEY_UNKNOWN,
-                KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "keybinds")),
-            )
+        val profileKeybind = KeyMapping(
+            "key.observable.profile",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_UNKNOWN,
+            KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "keybinds"))
+        )
         KeyMappingRegistry.register(profileKeybind)
 
         ClientTickEvent.CLIENT_POST.register {
@@ -175,8 +167,8 @@ object Observable {
                 CLIENT_CHAT.addClientSystemMessage(
                     Component.translatable(
                         "text.observable.announce",
-                        MOD_URL_COMPONENT,
-                    ),
+                        MOD_URL_COMPONENT
+                    )
                 )
             }
         }

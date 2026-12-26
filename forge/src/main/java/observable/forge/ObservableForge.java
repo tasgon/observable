@@ -9,7 +9,6 @@ import static observable.Observable.init;
 import observable.server.ModLoader;
 import observable.server.Remapper;
 
-
 @Mod(Observable.MOD_ID)
 public class ObservableForge {
     public ObservableForge() {
