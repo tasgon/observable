@@ -9,9 +9,7 @@ import net.minecraft.client.Camera
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.Font.DisplayMode
-import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.renderer.MultiBufferSource
-import net.minecraft.core.BlockPos
 import net.minecraft.resources.Identifier
 import net.minecraft.world.level.ChunkPos
 import net.minecraft.world.phys.Vec3
@@ -23,62 +21,10 @@ import java.util.Optional
 import java.util.OptionalInt
 import kotlin.math.roundToInt
 
-object Overlay {
-    data class Color(
-        val r: Int,
-        val g: Int,
-        val b: Int,
-        val a: Int,
-    ) {
-        companion object {
-            fun fromNanos(rateNanos: Double): Color {
-                val micros = rateNanos / 1000.0
-                return Color(micros)
-            }
-        }
-
-        constructor(
-            rateMicros: Double,
-        ) : this(
-            (rateMicros / 100.0 * 255).roundToInt().coerceIn(0, 255),
-            ((100.0 - rateMicros) / 100.0 * 255).roundToInt().coerceIn(0, 255),
-            0,
-            (rateMicros / 100.0 * 255).roundToInt().coerceIn(20, 100),
-        )
-
-        val hex: Int =
-            with(this) {
-                val red = if (r > g) 0xFFu else (255 * r / g).toUInt()
-                val green = if (g > r) 0xFFu else (255 * g / r).toUInt()
-                (red shl 16) or (green shl 8) or (0xFFu shl 24)
-            }.toInt()
-    }
-
-    sealed class Entry(
-        val color: Color,
-    ) {
-        data class EntityEntry(
-            val entityId: Int,
-            val rate: Double,
-        ) : Entry(Color.fromNanos(rate)) {
-            val entity
-                get() = Minecraft.getInstance().level?.getEntity(entityId)
-        }
-
-        data class BlockEntry(
-            val pos: BlockPos,
-            val rate: Double,
-        ) : Entry(Color.fromNanos(rate))
-    }
-
-    var enabled = true
-    var entities: List<Entry.EntityEntry> = ArrayList()
-    var blocks: List<Entry.BlockEntry> = ArrayList()
-    var blockMap = mapOf<ChunkPos, List<Entry.BlockEntry>>()
+object Overlay : OverlayData() {
     private var vertexBuf: GpuBuffer? = null
     private var indexCount = 0
     private var vertexBufPosition = Vec3.ZERO
-    private var dataAvailable = false
     private val font: Font by lazy { Minecraft.getInstance().font }
 
     private val heatPipeline by lazy {
@@ -94,39 +40,6 @@ object Overlay {
             .withDepthStencilState(Optional.empty())
             .build()
     }
-
-    fun load(lvl: ClientLevel? = null) {
-        val data = ObservableClient.results ?: return
-        val level = lvl ?: Minecraft.getInstance().level ?: return
-        val levelLocation = level.dimension().identifier()
-        val ticks = data.ticks
-        val norm = ClientSettings.normalized
-        entities =
-            data.entities[levelLocation]
-                ?.map {
-                    Entry.EntityEntry(
-                        it.entityId!!,
-                        it.rate * (if (norm) it.ticks.toDouble() / ticks else 1.0),
-                    )
-                }.orEmpty()
-                .filter { it.rate >= ClientSettings.minRate }
-                .sortedByDescending { it.rate }
-
-        blocks =
-            data.blocks[levelLocation]
-                ?.map {
-                    Entry.BlockEntry(
-                        it.position,
-                        it.rate * (if (norm) it.ticks.toDouble() / ticks else 1.0),
-                    )
-                }?.filter { it.rate >= ClientSettings.minRate }
-                .orEmpty()
-        blockMap = blocks.groupBy { ChunkPos.containing(it.pos) }
-
-        dataAvailable = true
-    }
-
-    fun loadSync(lvl: ClientLevel? = null) = synchronized(this) { this.load(lvl) }
 
     @Synchronized
     fun render(poseStack: PoseStack) {
@@ -176,7 +89,7 @@ object Overlay {
             val stack = PoseStack()
             for (entry in blocks) {
                 if (entry.pos.distSqr(camera.blockPosition()) < 1_440_000) {
-                    drawBlockOutline(entry, stack, camera, buf)
+                    drawBlockOutline(entry, stack, camera.position(), buf)
                 }
             }
             buf.build()?.use { mesh ->
@@ -252,51 +165,6 @@ object Overlay {
                 0,
                 0xF000F0,
             )
-        }
-
-        poseStack.popPose()
-    }
-
-    private fun drawBlockOutline(
-        entry: Entry.BlockEntry,
-        poseStack: PoseStack,
-        camera: Camera,
-        buf: VertexConsumer,
-    ) {
-        poseStack.pushPose()
-
-        Vec3.atLowerCornerOf(entry.pos).subtract(camera.position()).apply { poseStack.translate(x, y, z) }
-        val mat = poseStack.last().pose()
-        entry.color.apply {
-            buf.addVertex(mat, 0F, 1F, 0F).setColor(r, g, b, a)
-            buf.addVertex(mat, 0F, 1F, 1F).setColor(r, g, b, a)
-            buf.addVertex(mat, 1F, 1F, 1F).setColor(r, g, b, a)
-            buf.addVertex(mat, 1F, 1F, 0F).setColor(r, g, b, a)
-
-            buf.addVertex(mat, 0F, 1F, 0F).setColor(r, g, b, a)
-            buf.addVertex(mat, 1F, 1F, 0F).setColor(r, g, b, a)
-            buf.addVertex(mat, 1F, 0F, 0F).setColor(r, g, b, a)
-            buf.addVertex(mat, 0F, 0F, 0F).setColor(r, g, b, a)
-
-            buf.addVertex(mat, 1F, 1F, 1F).setColor(r, g, b, a)
-            buf.addVertex(mat, 0F, 1F, 1F).setColor(r, g, b, a)
-            buf.addVertex(mat, 0F, 0F, 1F).setColor(r, g, b, a)
-            buf.addVertex(mat, 1F, 0F, 1F).setColor(r, g, b, a)
-
-            buf.addVertex(mat, 0F, 1F, 1F).setColor(r, g, b, a)
-            buf.addVertex(mat, 0F, 1F, 0F).setColor(r, g, b, a)
-            buf.addVertex(mat, 0F, 0F, 0F).setColor(r, g, b, a)
-            buf.addVertex(mat, 0F, 0F, 1F).setColor(r, g, b, a)
-
-            buf.addVertex(mat, 1F, 0F, 1F).setColor(r, g, b, a)
-            buf.addVertex(mat, 1F, 0F, 0F).setColor(r, g, b, a)
-            buf.addVertex(mat, 1F, 1F, 0F).setColor(r, g, b, a)
-            buf.addVertex(mat, 1F, 1F, 1F).setColor(r, g, b, a)
-
-            buf.addVertex(mat, 1F, 0F, 0F).setColor(r, g, b, a)
-            buf.addVertex(mat, 1F, 0F, 1F).setColor(r, g, b, a)
-            buf.addVertex(mat, 0F, 0F, 1F).setColor(r, g, b, a)
-            buf.addVertex(mat, 0F, 0F, 0F).setColor(r, g, b, a)
         }
 
         poseStack.popPose()

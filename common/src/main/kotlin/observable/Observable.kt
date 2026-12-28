@@ -3,7 +3,6 @@ package observable
 import dev.architectury.event.events.common.CommandRegistrationEvent
 import dev.architectury.event.events.common.LifecycleEvent
 import dev.architectury.utils.GameInstance
-import net.minecraft.resources.Identifier
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.entity.player.Player
 import observable.net.BetterChannel
@@ -25,13 +24,7 @@ object Observable {
     fun hasPermission(player: Player): Boolean {
         if (ServerSettings.allPlayersAllowed) return true
         if (ServerSettings.allowedPlayers.contains(player.gameProfile.id.toString())) return true
-        if (GameInstance.getServer()?.playerList?.isOp(
-                net.minecraft.server.players
-                    .NameAndId(player.gameProfile),
-            ) != false
-        ) {
-            return true
-        }
+        if (GameInstance.getServer()?.playerList?.isOperator(player) != false) return true
         return GameInstance.getServer()?.isSingleplayer ?: false
     }
 

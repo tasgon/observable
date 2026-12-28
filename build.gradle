@@ -9,14 +9,35 @@ plugins {
     id "me.shedaniel.unified-publishing" version "0.1.+" apply false
     id "io.gitlab.arturbosch.detekt" version "1.23.8" apply false
     id "org.jlleitschuh.gradle.ktlint" version "14.2.0" apply false
-    id "maven-publish"
+    id "base"
+}
+
+tasks.named("build") {
+    dependsOn project.childProjects.values().collect { it.path + ":build" }
 }
 
 subprojects {
-    apply plugin: "dev.architectury.loom-no-remap"
+    if (parent == rootProject) {
+        apply plugin: "base"
+        tasks.named("build") {
+            dependsOn project.subprojects.collect { it.path + ":build" }
+        }
+        return
+    }
+
+    apply plugin: "java"
+    apply plugin: "architectury-plugin"
+    apply plugin: "maven-publish"
+
+    architectury {
+        compileOnly()
+    }
+
+    def mapped = parent.remap.toBoolean()
+    apply plugin: (mapped ? "dev.architectury.loom-remap" : "dev.architectury.loom-no-remap")
     apply plugin: "org.jlleitschuh.gradle.ktlint"
 
-    version = rootProject.mod_version
+    version = parent.mod_version
     group = rootProject.maven_group
 
     base {
@@ -33,19 +54,24 @@ subprojects {
 
     loom {
         silentMojangMappingsLicense()
-        noIntermediateMappings()
+        if (!mapped) noIntermediateMappings()
     }
 
     repositories {
         mavenCentral()
+        maven { url "https://maven.shedaniel.me" }
+        maven { url "https://maven.architectury.dev" }
+        maven { url "https://maven.terraformersmc.com/releases" }
+        maven { url 'https://jitpack.io' }
         maven { url "https://maven.neoforged.net/releases/" }
         maven { url "https://thedarkcolour.github.io/KotlinForForge/" }
     }
 
     dependencies {
-        minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
-        implementation "org.jetbrains.kotlinx:kotlinx-serialization-protobuf:${rootProject.kotlin_serialization_version}"
-        implementation "org.jetbrains.kotlinx:kotlinx-serialization-json:${rootProject.kotlin_serialization_version}"
+        minecraft "com.mojang:minecraft:${parent.minecraft_version}"
+        if (mapped) mappings loom.officialMojangMappings()
+        implementation "org.jetbrains.kotlinx:kotlinx-serialization-protobuf:${parent.kotlin_serialization_version}"
+        implementation "org.jetbrains.kotlinx:kotlinx-serialization-json:${parent.kotlin_serialization_version}"
     }
 
     jar {
@@ -54,28 +80,11 @@ subprojects {
 
     tasks.withType(JavaCompile).configureEach {
         options.encoding = "UTF-8"
-        options.release = java_version.toInteger()
+        options.release = project.parent.java_version.toInteger()
     }
 
     tasks.withType(KotlinCompilationTask).configureEach {
-        compilerOptions.jvmTarget = JvmTarget.fromTarget(java_version)
-    }
-}
-
-allprojects {
-    apply plugin: "java"
-    apply plugin: "architectury-plugin"
-    apply plugin: "maven-publish"
-
-    architectury {
-        compileOnly()
-    }
-
-    repositories {
-        maven { url "https://maven.shedaniel.me" }
-        maven { url "https://maven.architectury.dev" }
-        maven { url "https://maven.terraformersmc.com/releases" }
-        maven { url 'https://jitpack.io' }
+        compilerOptions.jvmTarget = JvmTarget.fromTarget(project.parent.java_version)
     }
 
     tasks.withType(GenerateModuleMetadata).configureEach {

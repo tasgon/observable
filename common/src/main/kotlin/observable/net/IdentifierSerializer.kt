@@ -4,7 +4,7 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
-import net.minecraft.resources.Identifier
+import observable.Identifier
 
 class IdentifierSerializer : KSerializer<Identifier> {
     private val delegate = String.serializer()

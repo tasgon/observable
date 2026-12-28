@@ -15,19 +15,13 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
       - name: gradle build
         run: ./gradlew build --no-daemon
-      - name: set params
-        run: |
-          cat $GITHUB_WORKSPACE/gradle.properties | grep ^archives_base_name= >> $GITHUB_ENV
-          cat $GITHUB_WORKSPACE/gradle.properties | grep ^minecraft_version= >> $GITHUB_ENV
-          cat $GITHUB_WORKSPACE/gradle.properties | grep ^mod_version= >> $GITHUB_ENV
-      - name: set package name
-        run: echo "pkg_file=$archives_base_name-$mod_version.jar" >> $GITHUB_ENV
       - uses: actions/upload-artifact@v4
         with:
-          name: observable-${{env.mod_version}}-${{env.minecraft_version}}_r${{github.run_number}}
+          name: observable-r${{ github.run_number }}
+          if-no-files-found: error
           path: |
-            forge/build/libs/*.jar
-            fabric/build/libs/*.jar
+            versions/*/forge/build/libs/*.jar
+            versions/*/fabric/build/libs/*.jar
+            !**/*-raw.jar
             !**/*-dev.jar
             !**/*-shadow.jar
-            !**/*-transformProduction*.jar

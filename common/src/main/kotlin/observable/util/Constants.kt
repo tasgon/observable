@@ -1,8 +1,8 @@
 package observable.util
 
 import net.minecraft.ChatFormatting
-import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
+import observable.openUrlEvent
 
 const val MOD_URL = "https://observable.tas.sh/"
 val MOD_URL_COMPONENT: Component =
@@ -10,5 +10,5 @@ val MOD_URL_COMPONENT: Component =
         .literal(MOD_URL)
         .withStyle(ChatFormatting.UNDERLINE)
         .withStyle {
-            it.withClickEvent(ClickEvent.OpenUrl(java.net.URI(MOD_URL)))
+            it.withClickEvent(openUrlEvent(MOD_URL))
         }

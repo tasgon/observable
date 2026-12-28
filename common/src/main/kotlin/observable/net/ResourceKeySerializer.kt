@@ -6,9 +6,10 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import net.minecraft.core.Registry
 import net.minecraft.core.registries.Registries
-import net.minecraft.resources.Identifier
 import net.minecraft.resources.ResourceKey
 import net.minecraft.world.level.Level
+import observable.Identifier
+import observable.id
 
 open class ResourceKeySerializer<T : Any>(
     val registryKey: ResourceKey<out Registry<T>>,
@@ -22,7 +23,7 @@ open class ResourceKeySerializer<T : Any>(
     override fun serialize(
         encoder: Encoder,
         value: ResourceKey<T>,
-    ) = delegate.serialize(encoder, value.identifier().toString())
+    ) = delegate.serialize(encoder, value.id().toString())
 
     class Dimension : ResourceKeySerializer<Level>(Registries.DIMENSION)
 }

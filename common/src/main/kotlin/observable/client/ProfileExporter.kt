@@ -3,8 +3,8 @@ package observable.client
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import net.minecraft.ChatFormatting
-import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
+import observable.openFileEvent
 import observable.server.ProfilingData
 import java.io.File
 import java.text.SimpleDateFormat
@@ -31,7 +31,7 @@ object ProfileExporter {
 
         val link =
             Component.literal(file.name).withStyle(ChatFormatting.UNDERLINE).withStyle {
-                it.withClickEvent(ClickEvent.OpenFile(dir.absolutePath))
+                it.withClickEvent(openFileEvent(dir.absolutePath))
             }
 
         return link

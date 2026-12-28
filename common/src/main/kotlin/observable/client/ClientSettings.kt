@@ -1,10 +1,8 @@
 package observable.client
 
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.AbstractWidget
 import net.minecraft.client.gui.components.EditBox
-import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
 import kotlin.reflect.KMutableProperty0
 
@@ -31,7 +29,7 @@ object ClientSettings {
     var maxEntityCount: Int = 2000
 }
 
-class ClientSettingsGui : Screen(Component.translatable("screen.observable.client_settings")) {
+class ClientSettingsGui : ObservableScreen(Component.translatable("screen.observable.client_settings")) {
     private fun entry(
         y: Int,
         prop: KMutableProperty0<Int>,
@@ -75,22 +73,9 @@ class ClientSettingsGui : Screen(Component.translatable("screen.observable.clien
         )
     }
 
-    override fun extractRenderState(
-        graphics: GuiGraphicsExtractor,
-        i: Int,
-        j: Int,
-        f: Float,
-    ) {
-        super.extractRenderState(graphics, i, j, f)
-
-        for ((field, entry) in fields.zip(this.children())) {
-            graphics.text(
-                this.font,
-                field,
-                width / 4,
-                (entry as AbstractWidget).y,
-                -1,
-            )
+    override fun drawLabels(graphics: ScreenGraphics) {
+        for ((field, entry) in fields.zip(children())) {
+            graphics.label(field, width / 4, (entry as AbstractWidget).y)
         }
     }
 }

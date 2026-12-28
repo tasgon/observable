@@ -13,14 +13,16 @@ import net.minecraft.commands.arguments.coordinates.Vec3Argument
 import net.minecraft.network.chat.Component
 import net.minecraft.world.phys.Vec3
 import observable.Observable
+import observable.canManageObservable
 import observable.net.S2CPacket
+import observable.teleportForProfile
 import observable.util.MOD_URL_COMPONENT
 
 val OBSERVABLE_COMMAND
     get() =
         Commands
             .literal("observable")
-            .requires { it.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_OWNER) }
+            .requires { it.canManageObservable() }
             .executes { ctx ->
                 ctx.source.sendSuccess({ Component.translatable("text.observable.cmd", MOD_URL_COMPONENT) }, false)
                 1
@@ -160,6 +162,6 @@ fun teleport(
     val player = ctx.source.playerOrException
     val level = DimensionArgument.getDimension(ctx, "dim")
 
-    player.teleportTo(level, pos.x, pos.y, pos.z, setOf(), 0F, 0F, true)
+    player.teleportForProfile(level, pos)
     Observable.LOGGER.info("Moved ${player.gameProfile.name} to (${pos.x}, ${pos.y}, ${pos.z}) in $level")
 }

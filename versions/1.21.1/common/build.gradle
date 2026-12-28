@@ -1,0 +1,15 @@
+plugins {
+    id 'org.jetbrains.kotlin.jvm'
+    id 'org.jetbrains.kotlin.plugin.serialization'
+}
+
+apply from: rootProject.file("gradle/common.gradle")
+
+repositories {
+    maven { url "https://repo.spongepowered.org/repository/maven-public/" }
+}
+
+dependencies {
+    modCompileOnly "net.fabricmc:fabric-loader:${parent.fabric_loader_version}"
+    modImplementation "dev.architectury:architectury:${parent.architectury_version}"
+}

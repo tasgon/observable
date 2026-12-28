@@ -12,10 +12,11 @@ import kotlinx.serialization.UseSerializers
 import kotlinx.serialization.json.*
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.BuiltInRegistries
-import net.minecraft.resources.Identifier
 import net.minecraft.resources.ResourceKey
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.level.Level
+import observable.Identifier
+import observable.id
 import observable.net.*
 
 fun getPosition(obj: Any?): BlockPos =
@@ -46,7 +47,7 @@ data class ProfilingData(
                         it.key
                             .level()
                             .dimension()
-                            .identifier()
+                            .id()
                     }.mapValues { (_, entries) ->
                         entries.map { (entity, data) ->
                             Entry(entity, BuiltInRegistries.ENTITY_TYPE.getKey(entity.type).toString(), data)
@@ -56,7 +57,7 @@ data class ProfilingData(
             val blockEntries =
                 blocks
                     .map { (level, posMap) ->
-                        level.identifier() to posMap.map { (pos, data) -> Entry(pos, data.name, data) }
+                        level.id() to posMap.map { (pos, data) -> Entry(pos, data.name, data) }
                     }.toMap()
 
             return ProfilingData(
