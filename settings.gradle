@@ -16,8 +16,13 @@ if (JavaVersion.current().ordinal() + 1 < 25) {
     throw new IllegalStateException("Please run Gradle with Java 25+!")
 }
 
-include("common")
-include("fabric")
-include("forge")
-
 rootProject.name = "observable"
+
+for (mc in ["1.21.1", "26.1"]) {
+    include(mc)
+    project(":$mc").projectDir = file("versions/$mc")
+    for (module in ["common", "fabric", "forge"]) {
+        include("$mc:$module")
+        project(":$mc:$module").projectDir = file("versions/$mc/$module")
+    }
+}

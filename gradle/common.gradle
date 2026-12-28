@@ -1,0 +1,18 @@
+architectury {
+    common("neoforge", "fabric")
+}
+
+sourceSets.main {
+    java.srcDir rootProject.file("common/src/main/java")
+    kotlin.srcDir rootProject.file("common/src/main/kotlin")
+    resources.srcDir rootProject.file("common/src/main/resources")
+}
+
+publishing {
+    publications {
+        mavenCommon(MavenPublication) {
+            artifactId = rootProject.archives_base_name
+            from components.java
+        }
+    }
+}

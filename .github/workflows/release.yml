@@ -1,8 +1,19 @@
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Minecraft target
+        type: choice
+        required: true
+        options:
+          - '26.1'
+          - '1.21.1'
 
 jobs:
   release:
     runs-on: ubuntu-22.04
+    env:
+      TARGET: ${{ inputs.target }}
     steps:
       - uses: actions/checkout@v4
       - name: setup jdk
@@ -14,12 +25,9 @@ jobs:
       - name: gradle setup
         uses: gradle/actions/setup-gradle@v4
       - name: gradle build
-        run: ./gradlew build --no-daemon
-      - name: set params
-        run: |
-          cat $GITHUB_WORKSPACE/gradle.properties | grep ^archives_base_name= >> $GITHUB_ENV
-          cat $GITHUB_WORKSPACE/gradle.properties | grep ^minecraft_version= >> $GITHUB_ENV
-          cat $GITHUB_WORKSPACE/gradle.properties | grep ^mod_version= >> $GITHUB_ENV
+        run: ./gradlew ":${TARGET}:build" --no-daemon
+      - name: set release version
+        run: grep '^mod_version=' "versions/$TARGET/gradle.properties" >> "$GITHUB_ENV"
       - name: tag release
         uses: actions/github-script@v7
         with:
@@ -34,4 +42,6 @@ jobs:
         env:
           CURSE_API_KEY: ${{ secrets.CURSE_API_KEY }}
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
-        run: ./gradlew publish publishUnified --stacktrace --no-daemon
+        run: |
+          ./gradlew ":${TARGET}:fabric:publish" ":${TARGET}:forge:publish" \
+            ":${TARGET}:fabric:publishUnified" ":${TARGET}:forge:publishUnified" --stacktrace --no-daemon

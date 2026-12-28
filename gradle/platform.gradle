@@ -1,9 +1,12 @@
+def shared = parent.project("common")
+def mapped = parent.remap.toBoolean()
+
 // Load the platform and common outputs as one mod in development.
 loom {
     mods {
         main {
             sourceSet project.sourceSets.main
-            sourceSet project(":common").sourceSets.main
+            sourceSet shared.sourceSets.main
         }
     }
 }
@@ -16,11 +19,15 @@ configurations {
 }
 
 dependencies {
-    common(project(path: ":common")) { transitive false }
-    shadowCommon(project(path: ":common", configuration: commonTransform)) {
+    if (mapped) {
+        common(project(path: shared.path, configuration: "namedElements")) { transitive = false }
+    } else {
+        common(project(path: shared.path)) { transitive = false }
+    }
+    shadowCommon(project(path: shared.path, configuration: commonTransform)) {
         transitive = false
     }
-    shadowCommon("org.jetbrains.kotlinx:kotlinx-serialization-protobuf-jvm:${rootProject.kotlin_serialization_version}") {
+    shadowCommon("org.jetbrains.kotlinx:kotlinx-serialization-protobuf-jvm:${parent.kotlin_serialization_version}") {
         transitive = false
     }
 }
@@ -43,26 +50,30 @@ shadowJar {
     from(zipTree(jar.archiveFile))
 
     configurations = [project.configurations.shadowCommon]
-    archiveClassifier = null
+    archiveClassifier = mapped ? "dev-shadow" : null
 
     relocate 'kotlinx.serialization.protobuf', 'observable.shadow.kotlinx.serialization.protobuf'
 }
 
-assemble.dependsOn shadowJar
+if (mapped) {
+    remapJar {
+        inputFile.set shadowJar.archiveFile
+        dependsOn shadowJar
+        archiveClassifier = null
+    }
+} else {
+    assemble.dependsOn shadowJar
+}
 
 sourcesJar {
-    def commonSources = project(":common").sourcesJar
+    def commonSources = shared.sourcesJar
     dependsOn commonSources
     from commonSources.archiveFile.map { zipTree(it) }
 }
 
-configurations {
-    apiElements {
-        outgoing.artifacts.clear()
-        outgoing.artifact(shadowJar)
-    }
-    runtimeElements {
-        outgoing.artifacts.clear()
-        outgoing.artifact(shadowJar)
+if (!mapped) {
+    [configurations.apiElements, configurations.runtimeElements].each {
+        it.outgoing.artifacts.clear()
+        it.outgoing.artifact(shadowJar)
     }
 }

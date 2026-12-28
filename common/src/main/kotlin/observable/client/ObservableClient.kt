@@ -8,11 +8,10 @@ import dev.architectury.registry.client.keymappings.KeyMappingRegistry
 import net.minecraft.ChatFormatting
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.Minecraft
-import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.Identifier
 import observable.Observable
 import observable.net.S2CPacket
+import observable.openUrlEvent
 import observable.server.ProfilingData
 import observable.util.MOD_URL_COMPONENT
 import observable.util.Marker
@@ -29,7 +28,7 @@ object ObservableClient {
             "key.observable.profile",
             InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_UNKNOWN,
-            KeyMapping.Category.register(Identifier.fromNamespaceAndPath(Observable.MOD_ID, "keybinds")),
+            keyCategory,
         )
     }
 
@@ -88,7 +87,7 @@ object ObservableClient {
             if (t.link != null) {
                 val linkText =
                     Component.literal(t.link).withStyle(ChatFormatting.UNDERLINE).withStyle {
-                        it.withClickEvent(ClickEvent.OpenUrl(java.net.URI(t.link)))
+                        it.withClickEvent(openUrlEvent(t.link))
                     }
                 val msg = Component.translatable("text.observable.profile_uploaded", linkText)
                 chat.addClientSystemMessage(msg)

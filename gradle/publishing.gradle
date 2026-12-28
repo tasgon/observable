@@ -4,9 +4,9 @@ ext.configurePublishing = { String loader, Closure modRelations ->
             displayName = "$project.version ($loader)"
             releaseType = "$rootProject.release_channel"
             changelog = "See Observable's GitHub releases page for all changes between versions."
-            gameVersions = ["$project.minecraft_version"]
+            gameVersions = ["${project.parent.minecraft_version}"]
             gameLoaders = [loader]
-            mainPublication shadowJar
+            mainPublication(project.parent.remap.toBoolean() ? remapJar : shadowJar)
             relations(modRelations)
 
             def curseApiKey = project.findProperty("CURSE_API_KEY") ?: System.getenv("CURSE_API_KEY")
@@ -14,7 +14,7 @@ ext.configurePublishing = { String loader, Closure modRelations ->
                 curseforge {
                     token = curseApiKey
                     id = rootProject.curseforge_id
-                    gameVersions.addAll "Java ${rootProject.java_version}", "Client", "Server"
+                    gameVersions.addAll "Java ${project.parent.java_version}", "Client", "Server"
                 }
             }
 

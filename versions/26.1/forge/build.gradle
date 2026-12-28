@@ -1,0 +1,13 @@
+plugins {
+    id "com.gradleup.shadow"
+    id 'org.jetbrains.kotlin.jvm'
+    id "me.shedaniel.unified-publishing"
+}
+
+apply from: rootProject.file("gradle/forge.gradle")
+
+dependencies {
+    neoForge "net.neoforged:neoforge:${parent.neoforge_version}"
+    implementation "dev.architectury:architectury-neoforge:${parent.architectury_version}"
+    runtimeOnly "thedarkcolour:kotlinforforge-neoforge:${parent.kotlin_for_forge_version}"
+}

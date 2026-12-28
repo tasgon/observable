@@ -1,9 +1,3 @@
-plugins {
-    id "com.gradleup.shadow"
-    id 'org.jetbrains.kotlin.jvm'
-    id "me.shedaniel.unified-publishing"
-}
-
 architectury {
     platformSetupLoomIde()
     neoForge()
@@ -13,11 +7,10 @@ ext.commonTransform = "transformProductionNeoForge"
 apply from: rootProject.file("gradle/platform.gradle")
 apply from: rootProject.file("gradle/publishing.gradle")
 
-dependencies {
-    neoForge "net.neoforged:neoforge:${rootProject.neoforge_version}"
-    implementation "dev.architectury:architectury-neoforge:${rootProject.architectury_version}"
-    runtimeOnly "thedarkcolour:kotlinforforge-neoforge:${rootProject.kotlin_for_forge_version}"
-}
+// Load protobuf alongside the unshaded mod in development. Kotlin for Forge supplies core and JSON.
+loom.mods.main.dependency(dependencies.create("org.jetbrains.kotlinx:kotlinx-serialization-protobuf-jvm:${parent.kotlin_serialization_version}") {
+    transitive = false
+})
 
 shadowJar {
     exclude "fabric.mod.json"

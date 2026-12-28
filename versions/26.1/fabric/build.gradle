@@ -1,0 +1,14 @@
+plugins {
+    id "com.gradleup.shadow"
+    id 'org.jetbrains.kotlin.jvm'
+    id "me.shedaniel.unified-publishing"
+}
+
+apply from: rootProject.file("gradle/fabric.gradle")
+
+dependencies {
+    implementation "net.fabricmc:fabric-loader:${parent.fabric_loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${parent.fabric_api_version}"
+    runtimeOnly "net.fabricmc:fabric-language-kotlin:${parent.fabric_language_kotlin_version}"
+    implementation "dev.architectury:architectury-fabric:${parent.architectury_version}"
+}

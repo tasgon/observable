@@ -1,17 +1,14 @@
 package observable.client
 
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.screens.ConfirmLinkScreen
-import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
-import net.minecraft.util.Util
 import observable.Observable
 import observable.net.C2SPacket
 import kotlin.math.roundToInt
 
-class ProfileScreen : Screen(Component.translatable("screen.observable.profile")) {
+class ProfileScreen : ObservableScreen(Component.translatable("screen.observable.profile")) {
     sealed class Action {
         companion object {
             val DEFAULT = NewProfile(30)
@@ -190,21 +187,8 @@ class ProfileScreen : Screen(Component.translatable("screen.observable.profile")
 
     override fun isPauseScreen() = false
 
-    override fun extractRenderState(
-        graphics: GuiGraphicsExtractor,
-        i: Int,
-        j: Int,
-        f: Float,
-    ) {
-        super.extractRenderState(graphics, i, j, f)
-
-        graphics.centeredText(
-            this.font,
-            action.statusMsg,
-            width / 2,
-            startBtn!!.y - this.font.lineHeight - 4,
-            -1,
-        )
+    override fun drawLabels(graphics: ScreenGraphics) {
+        graphics.centeredLabel(action.statusMsg, width / 2, startBtn!!.y - font.lineHeight - 4)
     }
 
     override fun mouseScrolled(
