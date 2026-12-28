@@ -1,5 +1,6 @@
 package observable.client
 
+import net.minecraft.client.Camera
 import net.minecraft.client.gui.components.ChatComponent
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
@@ -8,6 +9,10 @@ typealias ScreenGraphics = net.minecraft.client.gui.GuiGraphics
 typealias Util = net.minecraft.Util
 
 val keyCategory = "category.observable.keybinds"
+
+fun Camera.position() = position
+
+fun Camera.blockPosition() = blockPosition
 
 fun ChatComponent.addClientSystemMessage(message: Component) = addMessage(message)
 

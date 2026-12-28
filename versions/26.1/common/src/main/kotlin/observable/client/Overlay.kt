@@ -7,9 +7,6 @@ import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.*
 import net.minecraft.client.Camera
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.Font
-import net.minecraft.client.gui.Font.DisplayMode
-import net.minecraft.client.renderer.MultiBufferSource
 import net.minecraft.resources.Identifier
 import net.minecraft.world.level.ChunkPos
 import net.minecraft.world.phys.Vec3
@@ -19,13 +16,11 @@ import org.joml.Vector3f
 import org.joml.Vector4f
 import java.util.Optional
 import java.util.OptionalInt
-import kotlin.math.roundToInt
 
-object Overlay : OverlayData() {
+object Overlay : OverlayBase() {
     private var vertexBuf: GpuBuffer? = null
     private var indexCount = 0
     private var vertexBufPosition = Vec3.ZERO
-    private val font: Font by lazy { Minecraft.getInstance().font }
 
     private val heatPipeline by lazy {
         RenderPipeline
@@ -56,25 +51,13 @@ object Overlay : OverlayData() {
         }
         drawHeatmap(camera)
 
-        val cpos = ChunkPos.containing(camera.blockPosition())
-        val dist = (ClientSettings.maxBlockDist / 16).coerceAtLeast(2)
-        for (x in (cpos.x - dist)..(cpos.x + dist)) {
-            for (y in (cpos.z - dist)..(cpos.z + dist)) {
-                blockMap[ChunkPos(x, y)]?.forEach { entry ->
-                    val maxDist = ClientSettings.maxBlockDist * ClientSettings.maxBlockDist
-                    if (camera.blockPosition().distSqr(entry.pos) < maxDist) {
-                        drawBlock(entry, poseStack, camera, bufSrc)
-                    }
-                }
-            }
-        }
-
-        val maxEntityIndex = ClientSettings.maxEntityCount - 1
-        for ((i, entry) in entities.withIndex()) {
-            if (i > maxEntityIndex) break
-            drawEntity(entry, poseStack, partialTicks, camera, bufSrc)
-        }
-
+        drawLabels(
+            poseStack,
+            bufSrc,
+            partialTicks,
+            camera,
+            ChunkPos.containing(camera.blockPosition()),
+        )
         bufSrc.endBatch()
     }
 
@@ -86,12 +69,7 @@ object Overlay : OverlayData() {
 
         ByteBufferBuilder(65536).use { storage ->
             val buf = BufferBuilder(storage, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR)
-            val stack = PoseStack()
-            for (entry in blocks) {
-                if (entry.pos.distSqr(camera.blockPosition()) < 1_440_000) {
-                    drawBlockOutline(entry, stack, camera.position(), buf)
-                }
-            }
+            drawBlockOutlines(camera, buf)
             buf.build()?.use { mesh ->
                 indexCount = mesh.drawState().indexCount()
                 vertexBuf =
@@ -128,78 +106,5 @@ object Overlay : OverlayData() {
                 pass.setIndexBuffer(indexBuffer, indices.type())
                 pass.drawIndexed(0, 0, indexCount, 1)
             }
-    }
-
-    private fun drawEntity(
-        entry: Entry.EntityEntry,
-        poseStack: PoseStack,
-        partialTicks: Float,
-        camera: Camera,
-        bufSrc: MultiBufferSource,
-    ) {
-        val rate = entry.rate
-        val entity = entry.entity ?: return
-        if (entity.isRemoved) return
-
-        var text = "${(rate / 1000).roundToInt()} μs/t"
-        val pos = entity.getPosition(partialTicks)
-        if (camera.position().distanceTo(pos) > ClientSettings.maxEntityDist) return
-        if (!entity.isAlive) {
-            text += " [X]"
-        }
-
-        poseStack.pushPose()
-        pos.subtract(camera.position()).apply {
-            poseStack.translate(x, y + entity.bbHeight + 0.33, z)
-            poseStack.mulPose(camera.rotation())
-            poseStack.scale(0.025F, -0.025F, 0.025F)
-            font.drawInBatch(
-                text,
-                -font.width(text).toFloat() / 2,
-                0F,
-                entry.color.hex,
-                false,
-                poseStack.last().pose(),
-                bufSrc,
-                DisplayMode.SEE_THROUGH,
-                0,
-                0xF000F0,
-            )
-        }
-
-        poseStack.popPose()
-    }
-
-    private fun drawBlock(
-        entry: Entry.BlockEntry,
-        poseStack: PoseStack,
-        camera: Camera,
-        bufSrc: MultiBufferSource,
-    ) {
-        poseStack.pushPose()
-
-        val (pos, rate) = entry
-        val text = "${(rate / 1000).roundToInt()} μs/t"
-
-        val col: Int = -0x1
-        Vec3.atCenterOf(pos).subtract(camera.position()).apply {
-            poseStack.translate(x, y, z)
-            poseStack.mulPose(camera.rotation())
-            poseStack.scale(0.025F, -0.025F, 0.025F)
-            font.drawInBatch(
-                text,
-                -font.width(text).toFloat() / 2,
-                0F,
-                col,
-                false,
-                poseStack.last().pose(),
-                bufSrc,
-                DisplayMode.SEE_THROUGH,
-                0,
-                0xF000F0,
-            )
-        }
-
-        poseStack.popPose()
     }
 }

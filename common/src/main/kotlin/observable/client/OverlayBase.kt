@@ -2,15 +2,18 @@ package observable.client
 
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
+import net.minecraft.client.Camera
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.Font
 import net.minecraft.client.multiplayer.ClientLevel
+import net.minecraft.client.renderer.MultiBufferSource
 import net.minecraft.core.BlockPos
 import net.minecraft.world.level.ChunkPos
 import net.minecraft.world.phys.Vec3
 import observable.id
 import kotlin.math.roundToInt
 
-abstract class OverlayData {
+abstract class OverlayBase {
     data class Color(
         val r: Int,
         val g: Int,
@@ -97,7 +100,84 @@ abstract class OverlayData {
 
     fun loadSync(lvl: ClientLevel? = null) = synchronized(this) { this.load(lvl) }
 
-    protected fun drawBlockOutline(
+    protected fun drawLabels(
+        poseStack: PoseStack,
+        bufSrc: MultiBufferSource,
+        partialTicks: Float,
+        camera: Camera,
+        center: ChunkPos,
+    ) {
+        val cameraPosition = camera.position()
+        val cameraBlock = camera.blockPosition()
+        val font = Minecraft.getInstance().font
+
+        fun drawLabel(
+            offset: Vec3,
+            text: String,
+            color: Int,
+            height: Double = 0.0,
+        ) {
+            poseStack.pushPose()
+            poseStack.translate(offset.x, offset.y + height, offset.z)
+            poseStack.mulPose(camera.rotation())
+            poseStack.scale(0.025F, -0.025F, 0.025F)
+            font.drawInBatch(
+                text,
+                -font.width(text).toFloat() / 2,
+                0F,
+                color,
+                false,
+                poseStack.last().pose(),
+                bufSrc,
+                Font.DisplayMode.SEE_THROUGH,
+                0,
+                0xF000F0,
+            )
+            poseStack.popPose()
+        }
+
+        fun label(rate: Double) = "${(rate / 1000).roundToInt()} μs/t"
+
+        val dist = (ClientSettings.maxBlockDist / 16).coerceAtLeast(2)
+        val maxDistSq = ClientSettings.maxBlockDist * ClientSettings.maxBlockDist
+        for (x in (center.x - dist)..(center.x + dist)) {
+            for (z in (center.z - dist)..(center.z + dist)) {
+                val entries = blockMap[ChunkPos(x, z)] ?: continue
+                for (entry in entries) {
+                    if (cameraBlock.distSqr(entry.pos) < maxDistSq) {
+                        drawLabel(Vec3.atCenterOf(entry.pos).subtract(cameraPosition), label(entry.rate), -1)
+                    }
+                }
+            }
+        }
+
+        for ((i, entry) in entities.withIndex()) {
+            if (i >= ClientSettings.maxEntityCount) break
+            val entity = entry.entity ?: continue
+            if (entity.isRemoved) continue
+            val pos = entity.getPosition(partialTicks)
+            if (cameraPosition.distanceTo(pos) > ClientSettings.maxEntityDist) continue
+            var text = label(entry.rate)
+            if (!entity.isAlive) text += " [X]"
+            drawLabel(pos.subtract(cameraPosition), text, entry.color.hex, entity.bbHeight + 0.33)
+        }
+    }
+
+    protected fun drawBlockOutlines(
+        camera: Camera,
+        buf: VertexConsumer,
+    ) {
+        val stack = PoseStack()
+        val cameraPosition = camera.position()
+        val cameraBlock = camera.blockPosition()
+        for (entry in blocks) {
+            if (entry.pos.distSqr(cameraBlock) < 1_440_000) {
+                drawBlockOutline(entry, stack, cameraPosition, buf)
+            }
+        }
+    }
+
+    private fun drawBlockOutline(
         entry: Entry.BlockEntry,
         poseStack: PoseStack,
         cameraPosition: Vec3,
