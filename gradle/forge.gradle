@@ -7,6 +7,11 @@ ext.commonTransform = "transformProductionNeoForge"
 apply from: rootProject.file("gradle/platform.gradle")
 apply from: rootProject.file("gradle/publishing.gradle")
 
+// Load protobuf alongside the unshaded mod in development. Kotlin for Forge supplies core and JSON.
+loom.mods.main.dependency(dependencies.create("org.jetbrains.kotlinx:kotlinx-serialization-protobuf-jvm:${parent.kotlin_serialization_version}") {
+    transitive = false
+})
+
 shadowJar {
     exclude "fabric.mod.json"
     exclude "**/*.kotlin_metadata"

@@ -78,6 +78,14 @@ subprojects {
         from rootProject.file("LICENSE")
     }
 
+    // Loom otherwise launches Minecraft with Gradle's JVM, which can be too new for the loader.
+    def gameLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(project.parent.java_version)
+    }
+    tasks.withType(JavaExec).matching { it.name in ["runClient", "runServer"] }.configureEach {
+        javaLauncher = gameLauncher
+    }
+
     tasks.withType(JavaCompile).configureEach {
         options.encoding = "UTF-8"
         options.release = project.parent.java_version.toInteger()
