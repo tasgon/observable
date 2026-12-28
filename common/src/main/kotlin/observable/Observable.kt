@@ -68,6 +68,8 @@ object Observable {
             LOGGER.info("Registered thread ${thread.name}")
         }
 
+        LifecycleEvent.SERVER_STOPPING.register { PROFILER.stopSampling() }
+
         CommandRegistrationEvent.EVENT.register { dispatcher, _, _ ->
             dispatcher.register(OBSERVABLE_COMMAND)
         }

@@ -21,7 +21,7 @@ import java.net.URL
 import java.util.*
 import java.util.zip.GZIPOutputStream
 import kotlin.concurrent.schedule
-import kotlin.random.Random
+import kotlin.concurrent.thread
 
 inline val StackTraceElement.classMethod
     get() = "${this.className} + ${this.methodName}"
@@ -37,7 +37,7 @@ class Profiler {
     var timingsMap = HashMap<Entity, TimingData>()
     lateinit var serverTraceMap: TraceMap
     lateinit var serverThread: Thread
-    lateinit var samplerThread: Thread
+    private var sampler: Thread? = null
 
     // TODO: consider splitting out block entity timings
     //    var blockEntityTimingsMap = HashMap<BlockEntity, TimingData>()
@@ -100,7 +100,15 @@ class Profiler {
             )
         }
 
+    fun stopSampling() {
+        notProcessing = true
+        sampler?.interrupt()
+        sampler?.join()
+        sampler = null
+    }
+
     fun startRunning(sample: Boolean = false) {
+        if (sampler != null) stopSampling()
         timingsMap.clear()
         blockTimingsMap.clear()
         serverTraceMap = TraceMap()
@@ -110,17 +118,7 @@ class Profiler {
             startingTicks = GameInstance.getServer()!!.tickCount
         }
         if (sample) {
-            samplerThread = Thread(TaggedSampler(serverThread))
-            samplerThread.start()
-
-            Thread {
-                while (!Props.notProcessing) {
-                    val interval = ServerSettings.traceInterval.toLong()
-                    val deviation = ServerSettings.deviation.toLong()
-                    serverTraceMap.add(serverThread.stackTrace.reversed().iterator())
-                    Thread.sleep(interval + Random.nextLong(-deviation, deviation))
-                }
-            }.start()
+            sampler = Thread(TaggedSampler(serverThread, serverTraceMap)).also { it.start() }
         }
     }
 
@@ -129,15 +127,18 @@ class Profiler {
         duration: Int,
         sample: Boolean,
     ) {
+        val server = GameInstance.getServer() ?: return
         this.player = player
         startRunning(sample)
         val durMs = duration.toLong() * 1000L
         Observable.CHANNEL.sendToPlayers(
-            GameInstance.getServer()!!.playerList.players,
+            server.playerList.players,
             S2CPacket.ProfilingStarted(startTime + durMs),
         )
         Timer("Profiler", false).schedule(durMs) {
-            stopRunning()
+            server.execute {
+                if (GameInstance.getServer() === server) stopRunning()
+            }
         }
     }
 
@@ -174,18 +175,29 @@ class Profiler {
     }
 
     fun stopRunning() {
+        val server = GameInstance.getServer() ?: return
         val diagnostics = getDiagnostics()
         val ticks: Int
         synchronized(processingLock) {
-            notProcessing = true
-            ticks = GameInstance.getServer()!!.tickCount - startingTicks
+            stopSampling()
+            ticks = server.tickCount - startingTicks
         }
         val players = player?.let { listOf(it) } ?: listOf()
         Observable.CHANNEL.sendToPlayers(players, S2CPacket.ProfilingCompleted)
         val data = ProfilingData.create(timingsMap, blockTimingsMap, ticks, serverTraceMap)
         Observable.LOGGER.info("Profiler ran for $ticks ticks, sending data")
         Observable.LOGGER.info("Sending to ${players.map { it.gameProfile.name }}")
-        val link = uploadProfile(data, diagnostics)
+        thread {
+            val link = uploadProfile(data, diagnostics)
+            server.execute { sendResults(players, data, link) }
+        }
+    }
+
+    private fun sendResults(
+        players: List<ServerPlayer>,
+        data: ProfilingData,
+        link: String?,
+    ) {
         Observable.CHANNEL.sendToPlayersSplit(players, S2CPacket.ProfilingResult(data, link))
         Observable.LOGGER.info("Data transfer complete!")
         GameInstance

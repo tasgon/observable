@@ -1,31 +1,30 @@
 package observable.server
 
-import observable.Observable
 import observable.Props
 import kotlin.random.Random
 
-/** Tagged stack trace sampler. */
+/** Share each server stack sample with the target that was ticking during capture. */
 class TaggedSampler(
-    val thread: Thread,
+    private val serverThread: Thread,
+    private val serverTraceMap: TraceMap,
 ) : Runnable {
     override fun run() {
-        Observable.LOGGER.info("Started sampler thread")
-        val interval = ServerSettings.traceInterval.toLong()
-        val deviation = ServerSettings.deviation.toLong()
-        var trace: Array<StackTraceElement>
-        var target: Profiler.TimingData
-        if (interval > 0) {
-            while (!Props.notProcessing) {
-                target = Props.currentTarget.get() ?: continue
-                trace = thread.stackTrace
-                target.traces.add(trace.toList())
-                Thread.sleep(interval + Random.nextLong(-deviation, deviation))
+        while (!Props.notProcessing) {
+            val target = Props.currentTarget.get()
+            val trace = serverThread.stackTrace.asList()
+            if (target != null && target === Props.currentTarget.get()) {
+                target.traces.add(trace)
             }
-        } else {
-            while (!Props.notProcessing) {
-                target = Props.currentTarget.get() ?: continue
-                trace = thread.stackTrace
-                target.traces.add(trace.toList())
+            serverTraceMap.add(trace.asReversed().iterator())
+
+            val interval = ServerSettings.traceInterval.toLong()
+            if (interval <= 0) continue
+            val deviation = ServerSettings.deviation.toLong().coerceIn(0L, interval)
+            val jitter = if (deviation > 0) Random.nextLong(-deviation, deviation) else 0L
+            try {
+                Thread.sleep(interval + jitter)
+            } catch (_: InterruptedException) {
+                return
             }
         }
     }
