@@ -54,26 +54,11 @@ subprojects {
 
     tasks.withType(JavaCompile).configureEach {
         options.encoding = "UTF-8"
-        options.release = 25
+        options.release = java_version.toInteger()
     }
 
     tasks.withType(KotlinCompilationTask).configureEach {
-        compilerOptions.jvmTarget = JvmTarget.JVM_25
-    }
-}
-
-// Group the platform and shared outputs as one mod in development.
-// NeoForge's default group is named "main".
-configure([project(":fabric"), project(":forge")]) {
-    plugins.withId("org.jetbrains.kotlin.jvm") {
-        loom {
-            mods {
-                main {
-                    sourceSet project.sourceSets.main
-                    sourceSet project(":common").sourceSets.main
-                }
-            }
-        }
+        compilerOptions.jvmTarget = JvmTarget.fromTarget(java_version)
     }
 }
 
@@ -87,11 +72,6 @@ allprojects {
     }
 
     repositories {
-        mavenCentral()
-        // Add repositories to retrieve artifacts from in here.
-        // Loom adds the essential maven repositories to download Minecraft and libraries from automatically.
-        // See https://docs.gradle.org/current/userguide/declaring_repositories.html
-        // for more information about repositories.
         maven { url "https://maven.shedaniel.me" }
         maven { url "https://maven.architectury.dev" }
         maven { url "https://maven.terraformersmc.com/releases" }

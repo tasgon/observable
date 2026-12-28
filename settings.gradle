@@ -1,4 +1,8 @@
 pluginManagement {
+    plugins {
+        id "com.gradleup.shadow" version "9.6.0"
+    }
+
     repositories {
         maven { url "https://maven.fabricmc.net/" }
         maven { url "https://maven.shedaniel.me/" }
