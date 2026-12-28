@@ -9,8 +9,6 @@ import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.Font.DisplayMode
 import net.minecraft.client.renderer.GameRenderer
 import net.minecraft.client.renderer.MultiBufferSource
-import net.minecraft.client.renderer.RenderStateShard
-import net.minecraft.client.renderer.RenderType
 import net.minecraft.world.level.ChunkPos
 import net.minecraft.world.phys.Vec3
 import observable.Observable
@@ -26,87 +24,6 @@ object Overlay : OverlayData() {
     val DIST_FAC = 1.0 / (2 * 16.0.pow(2)).pow(.5)
 
     val font: Font by lazy { Minecraft.getInstance().font }
-
-    class OverlayRenderType(
-        name: String,
-        fmt: VertexFormat,
-        mode: VertexFormat.Mode,
-    ) : RenderType(
-            name,
-            fmt,
-            VertexFormat.Mode.QUADS,
-            256,
-            false,
-            true,
-            {},
-            {},
-        ) {
-        companion object {
-            fun build(): RenderType {
-                val boolType = java.lang.Boolean.TYPE
-
-                // So here's the thing: for some reason, Minecraft decided to not allow
-                // any kind of external access to  create a custom RenderType outside
-                // the class. However, we need to make our own to have the block outlines
-                // visible through walls. We can't mixin an invoker either as the
-                // CompositeRenderType is private within RenderType.
-                // We can get around that using reflection, hence this monstrosity.
-                val parameterTypes =
-                    arrayOf(
-                        String::class.java,
-                        VertexFormat::class.java,
-                        VertexFormat.Mode::class.java,
-                        Integer.TYPE,
-                        boolType,
-                        boolType,
-                        RenderType.CompositeState::class.java,
-                    )
-                val fn =
-                    RenderType::class
-                        .java
-                        .declaredMethods
-                        .filter { method -> method.parameterTypes.contentEquals(parameterTypes) }
-                        .first()
-                fn.isAccessible = true
-
-                return fn.invoke(
-                    null,
-                    "heat",
-                    DefaultVertexFormat.POSITION_COLOR,
-                    VertexFormat.Mode.QUADS,
-                    256,
-                    false,
-                    false,
-                    buildCompositeState(),
-                ) as RenderType
-            }
-
-            private fun buildCompositeState(): CompositeState =
-                RenderType.CompositeState
-                    .builder()
-                    .setShaderState(ShaderStateShard { GameRenderer.getPositionColorShader() })
-                    //                    .setTextureState(EmptyTextureStateShard({}, {}))
-                    .setDepthTestState(DepthTestStateShard("always", 519))
-                    .setTransparencyState(
-                        RenderStateShard.TransparencyStateShard(
-                            "src_to_one",
-                            {
-                                RenderSystem.enableBlend()
-                                RenderSystem.blendFunc(
-                                    GlStateManager.SourceFactor.SRC_ALPHA,
-                                    GlStateManager.DestFactor.ONE,
-                                )
-                            },
-                        ) {
-                            RenderSystem.disableBlend()
-                            RenderSystem.defaultBlendFunc()
-                        },
-                    ).createCompositeState(true)
-        }
-    }
-
-    @Suppress("INACCESSIBLE_TYPE")
-    private val renderType: RenderType by lazy { OverlayRenderType.build() }
 
     fun render(
         poseStack: PoseStack,
@@ -178,7 +95,18 @@ object Overlay : OverlayData() {
     fun createVBO(camera: Camera) {
         Observable.LOGGER.info("Initializing VBO")
         vertexBuf?.close()
-        val buf = BufferBuilder(ByteBufferBuilder(renderType.bufferSize() * blocks.size), renderType.mode(), renderType.format())
+        val format = DefaultVertexFormat.POSITION_COLOR
+        val bytesPerBlock =
+            6 * // faces per block
+                4 * // vertices per face
+                format.vertexSize // bytes per vertex
+
+        val buf =
+            BufferBuilder(
+                ByteBufferBuilder(bytesPerBlock * blocks.size),
+                VertexFormat.Mode.QUADS,
+                format,
+            )
 
         var stack = PoseStack()
 
